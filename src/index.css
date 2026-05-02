@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@font-face {
+  font-family: 'Pacifico';
+  src: url('./assets/fonts/Pacifico/Pacifico-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Nunito';
+  src: url('./assets/fonts/Nunito/Nunito-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+@theme {
+  --font-pookie: 'Pacifico', cursive;
+  --font-body: 'Nunito', sans-serif;
+
+  --color-pookie-pink: #ff85c2;
+  --color-pookie-pink-light: #ffadd9;
+  --color-pookie-pink-dark: #e070a8;
+  --color-pookie-blue: #85c2ff;
+  --color-pookie-sky: #a4d2ff;
+  --color-pookie-white: #fff5f9;    
+  --color-pookie-cream: #fffaf0;    /* soft bg */
+  --color-pookie-black: #2d1b24;    /* text */
+  --color-pookie-gray: #f2e6eb;   /* borders + shadows */
+
+  --color-pookie-glow: rgba(255, 133, 194, 0.3);
+}
+@layer utilities {
+  .logo-glow {
+    text-shadow: 0 0 10px #ffffff, 0 0 20px #ffffff;
+  }
+  .logo-glow-dark {
+    text-shadow: 0 0 10px #ff85c2, 0 0 20px #ff85c2;
+  }
+}
+
+@layer components {
+  .scroll-track {
+    @apply flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .scroll-track::-webkit-scrollbar { @apply h-1.5; }
+  .scroll-track::-webkit-scrollbar-track { @apply bg-pink-100 rounded-full; }
+  .scroll-track::-webkit-scrollbar-thumb { @apply bg-pink-400 rounded-full; }
+
+  .btn-pookie {
+    @apply transition-transform duration-200 ease-in-out;
+    transition-timing-function: cubic-bezier(.34,1.56,.64,1);
+  }
+  .btn-pookie:hover {
+    @apply scale-110 shadow-[0_12px_32px_rgba(255,133,194,0.5)];
+  }
+}
+
+.logo-glow {
+  text-shadow: 0 0 10px #ffffff, 0 0 20px #ffffff;
+}
+.logo-glow-dark {
+  text-shadow: 0 0 10px #ff85c2, 0 0 20px #ff85c2;
+}
+.out-glow-dark {
+  text-shadow: 0 0 10px #9d215f, 0 0 20px #ff85c2;
+}
+.hover-glow:hover {
+  text-shadow: 0 0 10px #ffffff, 0 0 20px #ffffff !important;
+}
+
+.hover-glow-dark:hover {
+  text-shadow: 0 0 10px #ff85c2, 0 0 20px #ff85c2 !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #ff85c2;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #ffb3d9;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+
+.animate-shake {
+  animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+}
+@keyframes bounce-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.animate-bounce-slow {
+  animation: bounce-slow 3s ease-in-out infinite;
+}
