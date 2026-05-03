@@ -1,11 +1,12 @@
 import { useState } from "react";
 import ProductCard from "../components/ProductCard";
 import { Link } from "react-router-dom";
-import { useContext } from 'react'; 
-import { ShopContext } from '../context/ShopContext';
+import { useShop } from '../context/ShopContext';
+import { useCart } from '../context/CartContext';
 
 export default function Home({}) {
-  const { products, addToCart, favourites, toggleFavourite, } = useContext(ShopContext);
+  const { products, favourites, toggleFavourite } = useShop();
+  const { addToCart } = useCart();
   const [clicked, setClicked] = useState(false);
   const featuredProducts = products.filter(product => product.isFeatured);
 

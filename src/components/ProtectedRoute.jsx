@@ -1,9 +1,10 @@
-import { useContext } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { ShopContext } from '../context/ShopContext';
+import { useAuth } from '../context/AuthContext';
+import { useShop } from '../context/ShopContext';
 
 export default function ProtectedRoute({ children }) {
-  const { user, loading } = useContext(ShopContext);
+  const { user } = useAuth();
+  const { loading } = useShop();
   const location = useLocation();
 
   if (loading) return null; 

@@ -2,11 +2,12 @@ import { useState } from 'react';
 import '../index.css'
 import ProductCard from "../components/ProductCard"
 import FilterDropdown from '../components/FilterDropdown';
-import { ShopContext } from '../context/ShopContext';
-import { useContext } from 'react';
+import { useShop } from '../context/ShopContext';
+import { useCart } from '../context/CartContext';
 
 export default function Catalog({}) {
-  const { user, products, addToCart, favourites, toggleFavourite, loading, } = useContext(ShopContext);
+  const { products, loading, favourites, toggleFavourite } = useShop();
+  const { addToCart } = useCart();
 
   if (loading) return <p>Loading...</p>;
   const [activeCategory, setActiveCategory] = useState("All");

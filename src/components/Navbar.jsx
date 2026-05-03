@@ -2,10 +2,14 @@ import { useState, useEffect, useContext } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { ShoppingBag, Search } from "lucide-react";
 import CartDropdown from "./CartDropdown";
-import { ShopContext } from "../context/ShopContext";
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useLoginFlow } from '../hooks/useLoginFlow';
 
-export default function Navbar({ onLogout, updateQty }) {
-  const { user, cart, removeItem, clearCart } = useContext(ShopContext);
+export default function Navbar({}) {
+  const { user, logout } = useAuth();
+  const { cart, removeItem, clearCart, updateQty } = useCart();
+  const { handleLogout } = useLoginFlow();
   const [isScrolled, setIsScrolled] = useState(false);
   const cartCount = cart.reduce(
     (total, item) => total + (item.quantity || 0),
@@ -97,7 +101,7 @@ export default function Navbar({ onLogout, updateQty }) {
             </Link>
 
             <button
-              onClick={onLogout}
+              onClick={handleLogout}
               className={`text-[11px] uppercase tracking-widest font-bold opacity-60 hover:opacity-100 transition-opacity ${
                 isScrolled ? "text-pookie-white out-glow-dark" : "text-white"
               }`}
@@ -117,9 +121,9 @@ export default function Navbar({ onLogout, updateQty }) {
         )}
 
         {/* cart */}
-        <button
+        <div 
           className="relative group py-2"
-          onClick={() => setIsCartOpen(!isCartOpen)}
+          onClick={() => {setIsCartOpen(!isCartOpen)}}
           aria-expanded={isCartOpen}
           aria-haspopup="true"
         >
@@ -135,7 +139,7 @@ export default function Navbar({ onLogout, updateQty }) {
               clearCart={clearCart}
             />
           )}
-        </button>
+        </div>
       </div>
     </nav>
   );

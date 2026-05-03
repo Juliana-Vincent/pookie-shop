@@ -1,171 +1,110 @@
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect, useContext, useCallback } from 'react';
+import { AuthContext } from './AuthContext';
 import productsData from '../data/products.json';
 
-export const ShopContext = createContext();
+export const ShopContext = createContext(null);
 
 export const ShopProvider = ({ children }) => {
+  const { user } = useContext(AuthContext);
+
+  // ─── Products ────────────────────────────────────────────────────────────────
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState(null);
 
-  const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('pookieUser');
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
-
-  const [favourites, setFavourites] = useState(() => {
-    const saved = localStorage.getItem('pookieFavs');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [cart, setCart] = useState(() => {
-    const savedUser = localStorage.getItem('pookieUser');
-
-    if (savedUser) {
-      const email = JSON.parse(savedUser).email;
-      const userCart = localStorage.getItem(`cart_${email}`);
-      if (userCart) return JSON.parse(userCart);
-    }
-    const guestCart = localStorage.getItem('pookieGuestCart');
-    return guestCart ? JSON.parse(guestCart) : []
-  });
-
   useEffect(() => {
-    let isMounted = true;
-    const loadPookies = async () => {
+    let active = true;
+    const load = async () => {
+      // loading is already true from initial state, no need to set again
+      setError(null);
       try {
-        setLoading(true); 
-        setError(null);
-
-        await new Promise(resolve => setTimeout(resolve, 1000)); 
-        if (!isMounted) {
-          if (!productsData || productsData.length === 0) throw new Error("No pookies found! 😿");
-          setProducts(productsData);
-        }
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        if (!active) return;
+        if (!productsData?.length) throw new Error('No pookies found! 😿');
+        setProducts(productsData);
       } catch (err) {
-        if (!isMounted) setError(err.message);
-        
+        if (active) setError(err.message);
       } finally {
-        if (isMounted) setLoading(false);
+        if (active) setLoading(false);
       }
     };
-    loadPookies();
+    load();
+    return () => { active = false; };
+  }, []); // runs once on mount
 
-    return () => { isMounted = false; };
-  }, []);
+  // ─── Toast messages ───────────────────────────────────────────────────────────
+  const [message, setMessage] = useState('');
 
-  useEffect (() => {
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(''), 3000);
+    return () => clearTimeout(t);
+  }, [message]);
+
+  // ─── Favourites ───────────────────────────────────────────────────────────────
+  const [favourites, setFavourites] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('pookieUser');
+      if (savedUser) {
+        const { email } = JSON.parse(savedUser);
+        return JSON.parse(localStorage.getItem(`favs_${email}`)) ?? [];
+      }
+      return JSON.parse(localStorage.getItem('pookieFavs')) ?? [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Persist favourites — only re-run when favourites list actually changes
+  useEffect(() => {
     localStorage.setItem('pookieFavs', JSON.stringify(favourites));
     if (user?.email) {
       localStorage.setItem(`favs_${user.email}`, JSON.stringify(favourites));
     }
-  }, [favourites, user]);
+  }, [favourites]); // intentionally omitting `user`: user change is handled in mergeOnLogin
 
-  useEffect(() => {
-  if (user?.email) {
-      localStorage.setItem(`cart_${user.email}`, JSON.stringify(cart));
-    } else {
-      localStorage.setItem('pookieGuestCart', JSON.stringify(cart));
-    }
-  }, [cart, user]);
+  /**
+   * Exposed so AuthContext consumers can call this after login
+   * to set user's favs. State is already cleared by handleLogin before this.
+   */
+  const mergeFavsOnLogin = useCallback((userFavs) => {
+    setFavourites(userFavs);
+  }, []);
 
-  const login = async (userData) => {
-    setLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    setUser(userData);
-    localStorage.setItem('pookieUser', JSON.stringify(userData));
-    const savedFavs = JSON.parse(localStorage.getItem(`favs_${userData.email}`)) || []
-    setFavourites([...new Set ([...favourites, ...savedFavs])]);
+  const resetFavourites = () => setFavourites([]);
 
-    const savedCart = JSON.parse(localStorage.getItem(`cart_${userData.email}`)) || []
-    setCart(prevCart => {
-      const mergedCart = [...savedCart];
-      prevCart.forEach(guestItem => {
-        const idx = mergedCart.findIndex(item => item.id === guestItem.id);
-        if (idx > -1) {
-          const updatedItem = { ...mergedCart[idx], quantity: mergedCart[idx].quantity + guestItem.quantity };
-          mergedCart[idx] = updatedItem;
-        } else {
-          mergedCart.push(guestItem);
-        }
-      });
-      return mergedCart;
-    });
-    setLoading(false);
-  };
-  
-  const logout = () => {
-    setUser(null);
-    setFavourites([]);
-    setCart([]);
-
-    localStorage.removeItem('pookieUser');
-    localStorage.removeItem('pookieFavs');
-    localStorage.removeItem('pookieCart');
-  };
-
-  useEffect(() => {
-    if (message) {
-      const timer = setTimeout(() => setMessage(""), 3000);
-      return () => clearTimeout(timer); 
-    }
-  }, [message]);
-
-  const toggleFavourite = (productId) => {
+  const toggleFavourite = useCallback((productId) => {
     if (!user) {
-      setMessage("Please log in to favourite your pookies! 🎀");
-      return () => clearTimeout(timer);
+      setMessage('Please log in to favourite your pookies! 🎀');
+      return;
     }
-
-    setFavourites(prev => prev.includes(productId) 
-      ? prev.filter(id => id !== productId) 
-      : [productId, ...prev]
+    setFavourites(prev =>
+      prev.includes(productId)
+        ? prev.filter(id => id !== productId)
+        : [productId, ...prev]
     );
-  };
-
-  const addToCart = (product) => {
-    setCart(prev => { //new state depends on previous state
-      const exists = prev.find(item => item.id === product.id); //array scan
-      if (exists) {
-        return prev.map(item =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item 
-        );
-      }
-      return [...prev, { ...product, quantity: 1 }];
-    });
-  };
-  const updateQty = (id, change) => {
-    setCart(prev => prev.map(item => 
-      item.id === id ? { ...item, quantity: item.quantity + change } : item
-    ).filter(item => item.quantity > 0));
-  };
-
-  const removeItem = (id) => setCart(prev => prev.filter(i => i.id !== id));
-  const clearCart = () => {
-    setCart([]);
-  };
-
-  const value = {
-    user,
-    login,
-    logout,
-    products,
-    favourites,
-    toggleFavourite,
-    message,
-    loading,
-    cart,
-    addToCart,
-    updateQty,
-    removeItem,
-    clearCart
-  };
+  }, [user]);
 
   return (
-    <ShopContext.Provider value={value}>
+    <ShopContext.Provider value={{
+      products,
+      loading,
+      error,
+      message,
+      setMessage,
+      favourites,
+      toggleFavourite,
+      mergeFavsOnLogin,
+      resetFavourites,
+    }}>
       {children}
     </ShopContext.Provider>
   );
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useShop = () => {
+  const ctx = useContext(ShopContext);
+  if (!ctx) throw new Error('useShop must be used inside <ShopProvider>');
+  return ctx;
 };

@@ -1,10 +1,14 @@
-import { useState, useContext } from "react";
+import { useState } from "react";
 import ProductCard from "../components/ProductCard";
-import { ShopContext } from "../context/ShopContext";
+import { useAuth } from "../context/AuthContext";
+import { useShop } from "../context/ShopContext";
+import { useLoginFlow } from "../hooks/useLoginFlow";
 
 export default function Profile({}) {
-  const { user, logout, products, favourites, toggleFavourite, addToCart } =
-    useContext(ShopContext);
+  const { user } = useAuth();
+  const { handleLogout } = useLoginFlow();
+  const { products, favourites, toggleFavourite, addToCart } =
+    useShop();
 
   if (!user)
     return <div className="pt-40 text-center">Please log in, sweetie! 🎀</div>;
@@ -45,7 +49,7 @@ export default function Profile({}) {
             </h1>
             <p className="text-gray-400 mb-4">{user.email}</p>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="px-6 py-2 bg-gray-100 hover:bg-red-50 hover:text-red-500 text-gray-500 rounded-full text-sm font-bold transition-all"
             >
               Sign Out

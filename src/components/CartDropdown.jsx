@@ -5,7 +5,7 @@ export default function CartDropdown({ cart, updateQty, removeItem, clearCart })
 
   const navigate = useNavigate();
   return (
-    <div className="absolute right-0 top-12 w-80 bg-white rounded-3xl shadow-2xl p-4 border border-pookie-pink/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none group-hover:pointer-events-auto">
+    <div className="absolute right-0 top-12 w-80 bg-white rounded-3xl shadow-2xl p-4 border border-pookie-pink/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none group-hover:pointer-events-auto" onClick={e => e.stopPropagation()}>
       <h3 className="font-display text-pookie-pink text-lg mb-4 border-b pb-2">Your Pookies 🎀</h3>
       {cart.length > 0 && (
           <button 

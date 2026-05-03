@@ -1,9 +1,11 @@
 import { useContext, useState, useMemo } from "react"
-import { Link, useNavigate } from "react-router-dom"
-import { ShopContext } from "../context/ShopContext";
+import { Link } from "react-router-dom"
+import { useShop } from "../context/ShopContext";
+import { useCart } from '../context/CartContext';
 
 export default function Checkout({}) {
-  const { cart, updateQty, removeItem, clearCart } = useContext(ShopContext);
+  const { cart, updateQty, removeItem, clearCart } = useCart();
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 

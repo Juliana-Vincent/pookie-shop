@@ -1,4 +1,5 @@
-import { useState, useEffect, useContext } from 'react'
+import { useContext } from 'react'
+import ErrorState from './components/ErrorState'
 import {ShopContext }from './context/ShopContext'
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
@@ -48,10 +49,6 @@ function App() {
       );
     }
 
-    if (error) {
-     return <div className="text-center text-red-500 py-10">Error: {error} 😿</div>;
-    }
-
     return (
       <AnimatePresence mode='wait'>
         <Routes location={location} key={location.pathname}>
@@ -74,13 +71,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-pookie-white font-body">
-      {/* <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-pookie-pink text-white p-4 z-500 rounded-xl">
-      </a> */} 
-      {/* sr-only –> screen readers only */}
-      <Navbar user={user} onLogout={logout} cart={cart} 
-      updateQty={updateQty} 
-      removeItem={removeItem} 
-      clearCart={clearCart}/>
+      <Navbar />
 
       {message && (
       <div className="fixed top-24 left-1/2 -translate-x-1/2 z-200 bg-white border-2 border-pookie-pink text-pookie-pink px-8 py-3 rounded-full font-bold shadow-xl animate-bounce-slow">

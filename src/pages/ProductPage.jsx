@@ -1,10 +1,11 @@
 import { useParams } from 'react-router-dom';
-import { useContext } from 'react';
-import { ShopContext } from '../context/ShopContext';
+import { useShop } from '../context/ShopContext';
+import { useCart } from '../context/CartContext';
 
 export default function ProductPage({}) {
   const { id } = useParams();
-  const { products, addToCart } = useContext(ShopContext);
+  const { products} = useShop();
+  const { addToCart } = useCart();
   if (!products) {
     return <div className="pt-20 text-center">Loading pookies... 🧸</div>;
   }
