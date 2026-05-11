@@ -12,5 +12,6 @@ export const validatePassword = (password) => {
 };
 
 export const sanitizeInput = (str) => {
-  return str.replace(/<[^>]*>?/gm, '').trim();
+  if (!str) return '';
+  return String(str).replace(/<[^>]*>?/gm, '').trim();
 };

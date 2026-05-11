@@ -14,21 +14,17 @@ import Checkout from './pages/Checkout'
 import Profile from './pages/Profile'
 import './App.css'
 import ProtectedRoute from './components/ProtectedRoute';
+import { useAuth } from './context/AuthContext';
+import { useShop } from './context/ShopContext';
+import { useCart } from './context/CartContext'
 
 
 function App() {
   const location = useLocation();
-  const { 
-    user, 
-    logout,
-    loading,
-    error,
-    cart, 
-    message,
-    updateQty,
-    removeItem, 
-    clearCart 
-  } = useContext(ShopContext);
+  const {cart, updateQty, removeItem, clearCart } = useCart();
+  const { user, logout } = useAuth();
+  const { cartItems } = useCart();
+  const { loading, error, message } = useShop();
 
   if (error) return (
     <div className="min-h-screen bg-pookie-white">

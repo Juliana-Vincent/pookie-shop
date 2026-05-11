@@ -45,7 +45,13 @@
   .scroll-track::-webkit-scrollbar { @apply h-1.5; }
   .scroll-track::-webkit-scrollbar-track { @apply bg-pink-100 rounded-full; }
   .scroll-track::-webkit-scrollbar-thumb { @apply bg-pink-400 rounded-full; }
-
+  
+  .auth-input {
+    @apply w-full px-6 py-4 rounded-2xl bg-gray-50 border-none ring-1 ring-pookie-pink/20 focus:ring-2 focus:ring-pookie-pink outline-none transition-all;
+  }
+  .pookie-btn {
+    @apply w-full bg-pookie-pink text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-pookie-pink-dark transition-all active:scale-95;
+  }
   .btn-pookie {
     @apply transition-transform duration-200 ease-in-out;
     transition-timing-function: cubic-bezier(.34,1.56,.64,1);

@@ -2,15 +2,27 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLoginFlow } from '../hooks/useLoginFlow';
 import { validateEmail, validatePassword, sanitizeInput } from '../utils/validation';
+import LoginForm from '../forms/LoginForm';
+import SignupForm from '../forms/SignupForm';
+import ForgotForm from '../forms/ForgotForm';
 
 export default function Auth() {
   const { handleLogin } = useLoginFlow();
   const [view, setView] = useState('login');
-  const [formData, setFormData] = useState({ email: '', password: '', name: '' });
   const [validationError, setValidationError] = useState('');
   const [errorShake, setErrorShake] = useState(false);
-  const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
+
+
+  const getUsers = () => JSON.parse(localStorage.getItem('pookieUsers') || '[]');
+  const saveUsers = (users) => localStorage.setItem('pookieUsers', JSON.stringify(users));
+
+  const findUser = (email, password = null) => {
+    const allUsers = getUsers();
+    return password !== null
+      ? allUsers.find(u => u.email === email && u.password === password)
+      : allUsers.find(u => u.email === email);
+  };
 
   const showError = (msg) => {
     setValidationError(msg);
@@ -18,87 +30,64 @@ export default function Auth() {
     if (navigator.vibrate) navigator.vibrate(200);
     setTimeout(() => setErrorShake(false), 400);
   };
-
-  const findUser = (email, password = null) => {
-    const allUsers = JSON.parse(localStorage.getItem('pookieUsers') || '[]');
-    return password
-      ? allUsers.find(u => u.email === email && u.password === password)
-      : allUsers.find(u => u.email === email);
-  };
-
-  const validateFields = (email, password, skipPassword = false) => {
-    if (!validateEmail(email)) {
-      showError("That doesn't look like a real email, sweetie! 💋");
-      return false;
-    }
-    if (!skipPassword && !validatePassword(password)) {
-      showError("Password must be 6+ chars, honey! ✨");
-      return false;
-    }
-    return true;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const cleanEmail = sanitizeInput(formData.email);
-    const cleanPassword = formData.password;
-    const cleanName = sanitizeInput(formData.name || '');
+  
+  const onLogin = async (rawData) => {
     setValidationError('');
 
-    if (view === 'signup') {
-      if (!cleanName) {
-        showError("Don't forget your name, pookie! 🌸");
-        return;
-      }
+    const email = sanitizeInput(rawData.email);
+    const password = rawData.password;
 
-      if (!validateFields(cleanEmail, cleanPassword)) return;
+    if (!validateEmail(email)) return showError("That email isn't right, honey! 💋");
+    
+    const user = findUser(email, password);
+    if (!user) return showError("Oops! Wrong email or password, honey! 🫢");
 
-      if (findUser(cleanEmail)) {
-        showError("Looks like you're already a member, sunshine! ☀️");
-        return;
-      }
-
-      const newUser = { name: cleanName || 'Pookie Friend', email: cleanEmail, password: cleanPassword };
-      const allUsers = JSON.parse(localStorage.getItem('pookieUsers') || '[]');
-      allUsers.push(newUser);
-      localStorage.setItem('pookieUsers', JSON.stringify(allUsers));
-      await handleLogin(newUser);
-      navigate('/profile');
-
-    } else if (view === 'login') {
-  if (!validateEmail(cleanEmail)) {
-    showError("That doesn't look like a real email, sweetie! 💋");
-    return;
-  }
-
-  const foundUser = findUser(cleanEmail, cleanPassword);
-  if (!foundUser) {
-    showError("Oops! Wrong email or password, honey! 🫢");
-    return;
-  }
-  await handleLogin(foundUser);
-  navigate('/profile');
-
-    } else if (view === 'forgot') {
-      if (!validateFields(cleanEmail, null, true)) return;
-
-      if (!findUser(cleanEmail)) {
-        showError("Pookie, you haven't registered yet 🙃");
-        return;
-      }set
-      setResetSent(true);
-      setTimeout(() => {
-        setView('login');
-        setResetSent(false);
-      }, 1500);
-    }
+    await handleLogin(user);
+    navigate('/profile');
   };
 
-  const switchView = (newView) => {
+  const onSignup = async (rawData) => {
+    setValidationError('');
+    const email = sanitizeInput(rawData.email);
+    const name = sanitizeInput(rawData.name);
+    const password = rawData.password;
+
+    if (!name) return showError("Don't forget your name, pookie! 🌸");
+    if (!validateEmail(email)) return showError("Check that email, sunshine! ☀️");
+    if (!validatePassword(password)) return showError("Password must be 6+ chars! ✨");
+
+    if (findUser(email)) return showError("You're already a member! ☀️");
+
+    const newUser = { name, email, password };
+
+    const allUsers = getUsers();
+    saveUsers([...allUsers, newUser]);
+    
+    await handleLogin(newUser);
+    navigate('/profile');
+  };
+
+  const onReset = (email) => {
+    setValidationError('');
+    const cleanEmail = sanitizeInput(email);
+
+    if (!validateEmail(cleanEmail)) {
+      showError("Check that email, sweetie! 🙃");
+      return false; 
+    }
+
+    if (!findUser(cleanEmail)) {
+      showError("Pookie, you haven't registered yet 🙃");
+      return false;
+    }
+
+    return true; 
+  };
+
+  const handleSwitchView = (newView) => {
+    setValidationError(''); 
     setView(newView);
-    setValidationError('');
-    setResetSent(false);
-  };
+  }
 
   return (
     <div className="min-h-screen hero-bg flex items-center justify-center px-6 pt-20">
@@ -116,80 +105,10 @@ export default function Auth() {
           {view === 'forgot' && "Lost your way? 🧸"}
         </h2>
 
-        <p className="text-center text-gray-500 mb-8 text-sm px-4">
-          {view === 'login' && "Your pookies missed you!"}
-          {view === 'signup' && "Start your cuddly journey today."}
-          {view === 'forgot' && !resetSent && "Enter your email to find your password."}
-          {resetSent && "Check your inbox! A magic link is on the way. 💌"}
-        </p>
-
-        {!resetSent ? (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {view === 'signup' && (
-              <input
-                type="text"
-                value={formData.name}
-                placeholder="Your Name"
-                className="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none ring-1 ring-pookie-pink/20 focus:ring-2 focus:ring-pookie-pink outline-none transition-all"
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            )}
-
-            <input
-              type="text"
-              value={formData.email}
-              placeholder="Email Address"
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className={`w-full px-6 py-4 rounded-2xl border-2 outline-none transition-all ${validationError.includes('email') ? 'border-pookie-pink bg-pink-50' : 'border-transparent bg-gray-50 focus:ring-2 focus:ring-pookie-pink'}`}
-            />
-
-            {view !== 'forgot' && (
-              <input
-                type="password"
-                value={formData.password}
-                placeholder="Password"
-                className="w-full px-6 py-4 rounded-2xl bg-gray-50 border-none ring-1 ring-pookie-pink/20 focus:ring-2 focus:ring-pookie-pink outline-none transition-all"
-                onChange={(e) => {
-                  setFormData({ ...formData, password: e.target.value });
-                  if (e.target.value.length >= 6) setValidationError('');
-                }}
-              />
-            )}
-
-            {view === 'login' && (
-              <div className="text-right px-2">
-                <button
-                  type="button"
-                  onClick={() => switchView('forgot')} 
-                  className="text-xs text-gray-400 hover:text-pookie-pink transition-colors"
-                >
-                  Forgot Password?
-                </button>
-              </div>
-            )}
-
-            <button type="submit" className="w-full bg-pookie-pink text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-pookie-pink-dark transition-all active:scale-95 mt-4">
-              {view === 'login' && "Log In"}
-              {view === 'signup' && "Create Account"}
-              {view === 'forgot' && "Send Reset Link"}
-            </button>
-          </form>
-        ) : (
-          <button
-            onClick={() => switchView('login')} 
-            className="w-full bg-pookie-sky text-white py-4 rounded-2xl font-bold shadow-lg transition-all"
-          >
-            Back to Login
-          </button>
-        )}
-
-        <div className="mt-8 text-center text-sm text-gray-500">
-          {view === 'login' ? (
-            <>Don't have an account? <button onClick={() => switchView('signup')} className="text-pookie-pink font-bold hover:underline">Sign Up</button></>
-          ) : (
-            <button onClick={() => switchView('login')} className="text-pookie-pink font-bold hover:underline">Back to Login</button>
-          )}
-        </div>
+        {view === 'login' && <LoginForm onLogin={onLogin} onSwitch={handleSwitchView} showError={showError} />}
+        {view === 'signup' && <SignupForm onSignup={onSignup} onSwitch={handleSwitchView} showError={showError} />}
+        {view === 'forgot' && <ForgotForm onReset={onReset} onSwitch={handleSwitchView} showError={showError} />}
+        
       </div>
     </div>
   );

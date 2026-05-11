@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useLoginFlow } from '../hooks/useLoginFlow';
 
-export default function Navbar({}) {
+export default function Navbar() {
   const { user, logout } = useAuth();
   const { cart, removeItem, clearCart, updateQty } = useCart();
   const { handleLogout } = useLoginFlow();
@@ -120,26 +120,32 @@ export default function Navbar({}) {
           </Link>
         )}
 
-        {/* cart */}
-        <div 
-          className="relative group py-2"
-          onClick={() => {setIsCartOpen(!isCartOpen)}}
-          aria-expanded={isCartOpen}
-          aria-haspopup="true"
-        >
-          <div className="bg-white px-5 py-2.5 rounded-full font-bold shadow-md transition-all duration-300 hover:shadow-xl flex gap-2 items-center cursor-pointer text-pookie-pink active:scale-95">
-            <ShoppingBag size={20} />
-            <span>{cartCount}</span>
-          </div>
-          {isCartOpen && (
-            <CartDropdown
-              cart={cart}
-              updateQty={updateQty}
-              removeItem={removeItem}
-              clearCart={clearCart}
-            />
-          )}
-        </div>
+        {/* cart container */}
+<div className="relative group py-2">
+  {/* The actual clickable toggle */}
+  <button 
+    className="bg-white px-5 py-2.5 rounded-full font-bold shadow-md transition-all duration-300 hover:shadow-xl flex gap-2 items-center text-pookie-pink active:scale-95"
+    onClick={() => setIsCartOpen(!isCartOpen)}
+    aria-expanded={isCartOpen}
+    aria-haspopup="true"
+    type="button"
+  >
+    <ShoppingBag size={20} />
+    <span>{cartCount}</span>
+  </button>
+
+  {/* The dropdown rendered outside the button, but inside the relative container */}
+  {isCartOpen && (
+    <div className="absolute top-0 right-0 mt-2 z-50">
+      <CartDropdown
+        cart={cart}
+        updateQty={updateQty}
+        removeItem={removeItem}
+        clearCart={clearCart}
+      />
+    </div>
+  )}
+</div>
       </div>
     </nav>
   );

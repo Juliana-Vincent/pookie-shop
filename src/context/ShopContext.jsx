@@ -1,13 +1,13 @@
 import { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import { AuthContext } from './AuthContext';
 import productsData from '../data/products.json';
+import { getUserScopedStored } from '../utils/storage';
 
 export const ShopContext = createContext(null);
 
 export const ShopProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
 
-  // ─── Products ────────────────────────────────────────────────────────────────
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -15,7 +15,6 @@ export const ShopProvider = ({ children }) => {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      // loading is already true from initial state, no need to set again
       setError(null);
       try {
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -30,9 +29,7 @@ export const ShopProvider = ({ children }) => {
     };
     load();
     return () => { active = false; };
-  }, []); // runs once on mount
-
-  // ─── Toast messages ───────────────────────────────────────────────────────────
+  }, []); 
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -41,34 +38,20 @@ export const ShopProvider = ({ children }) => {
     return () => clearTimeout(t);
   }, [message]);
 
-  // ─── Favourites ───────────────────────────────────────────────────────────────
-  const [favourites, setFavourites] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem('pookieUser');
-      if (savedUser) {
-        const { email } = JSON.parse(savedUser);
-        return JSON.parse(localStorage.getItem(`favs_${email}`)) ?? [];
-      }
-      return JSON.parse(localStorage.getItem('pookieFavs')) ?? [];
-    } catch {
-      return [];
-    }
-  });
+  const [favourites, setFavourites] = useState(() => getUserScopedStored('favs', []));
 
-  // Persist favourites — only re-run when favourites list actually changes
   useEffect(() => {
     localStorage.setItem('pookieFavs', JSON.stringify(favourites));
     if (user?.email) {
       localStorage.setItem(`favs_${user.email}`, JSON.stringify(favourites));
     }
-  }, [favourites]); // intentionally omitting `user`: user change is handled in mergeOnLogin
+  }, [user, favourites]); 
 
-  /**
-   * Exposed so AuthContext consumers can call this after login
-   * to set user's favs. State is already cleared by handleLogin before this.
-   */
   const mergeFavsOnLogin = useCallback((userFavs) => {
-    setFavourites(userFavs);
+    setFavourites(prev => {
+    const merged = [...new Set([...prev, ...(Array.isArray(userFavs) ? userFavs : [])])];
+    return merged;
+  });
   }, []);
 
   const resetFavourites = () => setFavourites([]);
@@ -78,11 +61,16 @@ export const ShopProvider = ({ children }) => {
       setMessage('Please log in to favourite your pookies! 🎀');
       return;
     }
-    setFavourites(prev =>
-      prev.includes(productId)
-        ? prev.filter(id => id !== productId)
-        : [productId, ...prev]
-    );
+
+    setFavourites(prev => {
+      const currentFavs = Array.isArray(prev) ? prev : [];
+      
+      if (currentFavs.includes(productId)) {
+        return currentFavs.filter(id => id !== productId);
+      } else {
+        return [productId, ...currentFavs];
+      }
+    });
   }, [user]);
 
   return (

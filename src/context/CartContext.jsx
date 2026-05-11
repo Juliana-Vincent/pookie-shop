@@ -6,26 +6,15 @@ import {
   useCallback,
 } from "react";
 import { AuthContext } from "./AuthContext";
+import { getUserScopedStored } from "../utils/storage";
 
 export const CartContext = createContext(null);
 
 export const CartProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
 
-  const [cart, setCart] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem("pookieUser");
-      if (savedUser) {
-        const { email } = JSON.parse(savedUser);
-        return JSON.parse(localStorage.getItem(`cart_${email}`)) ?? [];
-      }
-      return JSON.parse(localStorage.getItem("pookieGuestCart")) ?? [];
-    } catch {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState(() => getUserScopedStored("cart", []));
 
-  // Persist cart whenever it or the logged-in user changes
   useEffect(() => {
     if (user?.email) {
       localStorage.setItem(`cart_${user.email}`, JSON.stringify(cart));
@@ -34,13 +23,26 @@ export const CartProvider = ({ children }) => {
     }
   }, [cart, user]);
 
-  /**
-   * Called by AuthContext consumers after login so user cart is set.
-   * State is already cleared by handleLogin before this is called.
-   */
   const mergeCartOnLogin = useCallback((userCart) => {
-    setCart(userCart);
-  }, []);
+  setCart((prevCart) => {
+    const mergedCart = [...userCart];
+
+    prevCart.forEach((guestItem) => {
+      const idx = mergedCart.findIndex((item) => item.id === guestItem.id);
+
+      if (idx > -1) {
+        mergedCart[idx] = {
+          ...mergedCart[idx],
+          quantity: mergedCart[idx].quantity + guestItem.quantity,
+        };
+      } else {
+        mergedCart.push(guestItem);
+      }
+    });
+
+    return mergedCart;
+  });
+}, []);
 
   const resetCart = () => setCart([]);
 

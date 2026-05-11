@@ -13,7 +13,7 @@ export default function Profile({}) {
   if (!user)
     return <div className="pt-40 text-center">Please log in, sweetie! 🎀</div>;
 
-  const favouriteProducts = favourites
+  const favouriteProducts = (Array.isArray(favourites) ? favourites : [])
     .map((favId) => products.find((p) => p.id === favId))
     .filter(Boolean); //boolean filter removes any null/undefined values
 

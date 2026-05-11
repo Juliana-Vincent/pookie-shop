@@ -4,8 +4,7 @@ import { InstagramIcon, PinterestIcon, SpotifyIcon } from "./icons/Icon";
 import { useAuth } from "../context/AuthContext";
 import { useShop } from "../context/ShopContext";
 
-// Extracted so both parent states share identical markup
-function SubscribedView({ email, statusLabel, onReset, onUnsubscribe }) {
+function SubscribedView({ statusLabel, onReset, onUnsubscribe }) {
   return (
     <div className="py-8 animate-in fade-in zoom-in duration-500">
       <div className="text-5xl mb-4">
@@ -42,36 +41,25 @@ function SubscribedView({ email, statusLabel, onReset, onUnsubscribe }) {
 const STORAGE_KEY = "pookie_member_email";
 
 export default function Newsletter() {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState("idle"); // idle | loading | success | already
-  const [validationError, setValidationError] = useState("");
-  const [errorShake, setErrorShake] = useState(false);
-
-  // Safe context consumption — if a context is missing it will throw at
-  // the hook call itself, not silently swallow. Keep try/catch at the
-  // provider level rather than faking a conditional call here.
   const { user } = useAuth();
   const { setMessage } = useShop();
 
-  // Derive the subscribed email from localStorage once
-  const getStoredEmail = () => localStorage.getItem(STORAGE_KEY);
+  const [email, setEmail] = useState("");
+  const [validationError, setValidationError] = useState("");
+  const [errorShake, setErrorShake] = useState(false);
+  const [status, setStatus] = useState(() => {
+    return localStorage.getItem(STORAGE_KEY) ? "already" : "idle";
+  });
 
-  // Re-run whenever `user` settles (handles async auth loads)
   useEffect(() => {
-    const stored = getStoredEmail();
-
-    // User just logged out — clear newsletter state
-    if (!user && !stored) {
-      setStatus("idle");
-      setEmail("");
-      return;
-    }
-
-    if (!stored) return;
-
+    const stored = localStorage.getItem(STORAGE_KEY);
     const userEmail = user?.email?.toLowerCase();
 
-    if (!userEmail || stored === userEmail) {
+    if (!user && !stored) {
+      setStatus("idle");
+      return;
+    }
+    if (userEmail && stored === userEmail) {
       setStatus("already");
       setEmail(stored);
     }
@@ -88,6 +76,7 @@ export default function Newsletter() {
     setStatus("idle");
     setEmail("");
     setValidationError("");
+    setMessage("Please enter the email you'd like to subscribe with. 💌");
   }, [setMessage]);
 
   const handleUnsubscribe = useCallback(() => {
@@ -104,22 +93,12 @@ export default function Newsletter() {
 
     const cleanEmail = sanitizeInput(email).toLowerCase();
 
-    if (!cleanEmail) {
-      triggerError("Email is required, darling! 🎀");
-      return;
-    }
-    if (!validateEmail(cleanEmail)) {
-      triggerError("That doesn't look like a real email, sweetie! 💋");
-      return;
-    }
+    if (!cleanEmail) return triggerError("Email is required, darling! 🎀");
+    if (!validateEmail(cleanEmail)) return triggerError("Invalid email, sweetie! 💋");
 
-    const stored = getStoredEmail();
-
-    // Already subscribed — show the right state + toast, skip API call
-    if (stored === cleanEmail || (user?.email?.toLowerCase() === cleanEmail && stored)) {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === cleanEmail || user?.email?.toLowerCase() === cleanEmail) {
       setStatus("already");
-      setEmail(cleanEmail);
-      setMessage("Looks like you're already in the club, honey! ✨");
       return;
     }
 

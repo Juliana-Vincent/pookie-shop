@@ -108,7 +108,7 @@ export default function Catalog({}) {
               product={product} 
               onAddToCart={() => addToCart(product)}
               toggleFavourite={toggleFavourite}
-              isFavourite={favourites?.includes(product.id)} 
+              isFavourite={Array.isArray(favourites) && favourites.includes(product.id)}
               
             />
           ))}
