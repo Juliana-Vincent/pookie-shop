@@ -121,31 +121,32 @@ export default function Navbar() {
         )}
 
         {/* cart container */}
-<div className="relative group py-2">
-  {/* The actual clickable toggle */}
-  <button 
-    className="bg-white px-5 py-2.5 rounded-full font-bold shadow-md transition-all duration-300 hover:shadow-xl flex gap-2 items-center text-pookie-pink active:scale-95"
-    onClick={() => setIsCartOpen(!isCartOpen)}
-    aria-expanded={isCartOpen}
-    aria-haspopup="true"
-    type="button"
-  >
-    <ShoppingBag size={20} />
-    <span>{cartCount}</span>
-  </button>
+        <div className="relative group py-2"
+          onMouseEnter={() => setIsCartOpen(true)}
+          onMouseLeave={() => setIsCartOpen(false)}
+        >
+          <button 
+            type="button"
+            className="bg-white px-5 py-2.5 rounded-full font-bold shadow-md transition-all duration-300 hover:shadow-xl flex gap-2 items-center text-pookie-pink active:scale-95"
+            // onClick={() => setIsCartOpen(!isCartOpen)}
+            // aria-expanded={isCartOpen}
+            // aria-haspopup="true"
+          >
+            <ShoppingBag size={20} />
+            <span>{cartCount}</span>
+          </button>
 
-  {/* The dropdown rendered outside the button, but inside the relative container */}
-  {isCartOpen && (
-    <div className="absolute top-0 right-0 mt-2 z-50">
-      <CartDropdown
-        cart={cart}
-        updateQty={updateQty}
-        removeItem={removeItem}
-        clearCart={clearCart}
-      />
-    </div>
-  )}
-</div>
+          {isCartOpen && (
+            <div className="absolute top-3 right-0 pt-2 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+              <CartDropdown
+                cart={cart}
+                updateQty={updateQty}
+                removeItem={removeItem}
+                clearCart={clearCart}
+              />
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );

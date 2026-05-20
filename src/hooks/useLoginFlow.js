@@ -4,25 +4,36 @@ import { CartContext } from '../context/CartContext';
 import { ShopContext } from '../context/ShopContext';
 
 export const useLoginFlow = () => {
-  const { login, logout, authLoading, authError } = useContext(AuthContext);
+  const { login, register, logout, authLoading, authError } = useContext(AuthContext);
   const { mergeCartOnLogin, resetCart } = useContext(CartContext);
   const { mergeFavsOnLogin, resetFavourites } = useContext(ShopContext);
 
-  const handleLogin = async (userData) => {
+  const handleAuthSuccess = (result) => {
+    if (!result) throw new Error("Auth failed to return user data.");
+    const { userCart, userFavs } = result;
+    mergeCartOnLogin(userCart || []);
+    mergeFavsOnLogin(userFavs || []);
+  };
+
+  const handleLogin = async (email, password) => {
     try {
-      const result = await login(userData);
-
-      if (!result) throw new Error("Login failed to return user data.");
-
-      const { userCart, userFavs } = result;
-
-      mergeCartOnLogin(userCart || []);
-      mergeFavsOnLogin(userFavs || []);
-
+      const result = await login(email, password);
+      handleAuthSuccess(result);
+      return true; 
     } catch (err) {
-      console.error("Login Flow Error:", err.message);
-      
-      alert("Oops! 🎀 Something went wrong during login. Please try again.");
+      console.error("Login Error:", err.message);
+      return false; 
+    }
+  };
+
+  const handleRegister = async (name, email, password) => {
+    try {
+      const result = await register(name, email, password);
+      handleAuthSuccess(result);
+      return true;
+    } catch (err) {
+      console.error("Register Error:", err.message);
+      return false;
     }
   };
 
@@ -32,5 +43,5 @@ export const useLoginFlow = () => {
     resetFavourites();
   };
 
-  return { handleLogin, handleLogout, authLoading, authError };
+  return { handleLogin, handleRegister, handleLogout, authLoading, authError };
 };

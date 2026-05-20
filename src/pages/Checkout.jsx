@@ -2,43 +2,99 @@ import { useContext, useState, useMemo } from "react"
 import { Link } from "react-router-dom"
 import { useShop } from "../context/ShopContext";
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { getImageUrl } from '../utils/helpers';
 
-export default function Checkout({}) {
+export default function Checkout() {
+  const { user } = useAuth();
   const { cart, updateQty, removeItem, clearCart } = useCart();
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
+  const [checkoutEmail, setCheckoutEmail] = useState(user?.email || '');
+
   const subtotal = useMemo(() => {
-  return cart.reduce((total, item) => total + item.price * item.quantity, 0);
-  }, [cart]); // re-run if cart changes
+    return cart.reduce((total, item) => total + item.price * item.quantity, 0);
+  }, [cart]); 
 
   const shipping = useMemo(() => (subtotal > 50 ? 0 : 5.99), [subtotal]);
   const total = useMemo(() => subtotal + shipping, [subtotal, shipping]);
 
   const handleCheckout = async () => {
+    if (!checkoutEmail) {
+      alert("Please enter an email address so we can send you updates, sweetie! 💌");
+      return;
+    }
+
     setIsProcessing(true);
 
     try {
-      await new Promise(resolve => setTimeout(resolve, 2000)); 
+      let linkedUserId = user ? user.id : null;
+
+      if (!user) {
+        try {
+          const checkUserResponse = await fetch(`http://localhost:1337/api/users?filters[email][$eq]=${checkoutEmail}`);
+          if (checkUserResponse.ok) {
+            const existingUsers = await checkUserResponse.json();
+            
+            if (existingUsers && existingUsers.length > 0) {
+              linkedUserId = existingUsers[0].id;
+              console.log(`Found a matching account! Linking order to User ID: ${linkedUserId}`);
+            }
+          }
+        } catch (lookupError) {
+          console.error("Failed to lookup existing user email:", lookupError);
+        }
+      }
+
+      const customOrderNum = `POOKIE-${Math.floor(100000 + Math.random() * 900000)}`;
+      const orderData = {
+        data: {
+          orderNumber: customOrderNum,
+          total: total,
+          orderStatus: "Processing",
+          items: cart,
+          email: checkoutEmail, 
+        }
+      };
+
+      if (linkedUserId) {
+        orderData.data.user = linkedUserId;
+      }
+
+      const headers = {
+        "Content-Type": "application/json",
+      };
+
+      if (user) {
+        const token = localStorage.getItem("jwt");
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      const response = await fetch("http://localhost:1337/api/orders", {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify(orderData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("STRAPI ERROR DETAILS:", errorData);
+        throw new Error(errorData.error?.message || "Unknown Strapi Error"); 
+      }
+
       console.log("Cleaning up pookies...");
-      clearCart();
+      clearCart(); 
       setIsSuccess(true);
+      
     } catch (error) {
       console.error("Purchase failed:", error);
+      alert(`Oops! ${error.message}`);
     } finally {
       setIsProcessing(false);
     }
   };
-
-  if (cart.length === 0) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <h2 className="text-3xl font-body font-bold text-pookie-pink mb-4">Your cart is empty! 🎀</h2>
-        <Link to ="/catalog" className="bg-pookie-pink text-white py-3 px-8 rounded-xl font-bold transition-all duration-300 hover:bg-pookie-pink-dark">Go Shopping</Link>
-      </div>
-    )
-  }
 
   if (isSuccess) {
     return (
@@ -51,14 +107,57 @@ export default function Checkout({}) {
     );
   }
 
+  if (cart.length === 0) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-4">
+        <h2 className="text-3xl font-body font-bold text-pookie-pink mb-4">Your cart is empty! 🎀</h2>
+        <Link to ="/catalog" className="bg-pookie-pink text-white py-3 px-8 rounded-xl font-bold transition-all duration-300 hover:bg-pookie-pink-dark">Go Shopping</Link>
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-20">
       <h1 className="text-4xl font-display text-pookie-pink mb-10">Checkout 🛒</h1>
+      {!user && (
+          <p className="text-sm text-gray-500 mb-4">
+            Checking out as a guest. <a href="/auth" className="text-pookie-pink underline">Log in</a> to save this order!
+          </p>
+        )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        
         <div className="lg:col-span-2 space-y-6">
+          
+          <div className="bg-white p-6 rounded-3xl shadow-sm border border-pookie-pink/10">
+            <h2 className="text-xl font-bold text-pookie-black mb-4">Contact Information ✉️</h2>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="checkout-email" className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                Email Address
+              </label>
+              <input
+                id="checkout-email"
+                type="email"
+                disabled={!!user} 
+                placeholder="pookie@example.com"
+                value={checkoutEmail}
+                onChange={(e) => setCheckoutEmail(e.target.value)}
+                className={`w-full px-4 py-3 rounded-2xl border text-sm focus:outline-none transition-all
+                  ${user 
+                    ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed' 
+                    : 'bg-white border-pookie-pink/20 text-pookie-black focus:ring-2 focus:ring-pookie-pink/30'
+                  }`}
+              />
+              {!user && (
+                <p className="text-[10px] text-gray-400 mt-1">
+                  If this email matches a registered account, your order will automatically sync to your history!
+                </p>
+              )}
+            </div>
+          </div>
+
           {cart.map((item) => (
             <div key={item.id} className="flex items-center gap-6 bg-white p-6 rounded-3xl shadow-sm border border-pookie-pink/10">
-              <img src={item.img} alt={item.name} className="text-6xl bg-pookie-white w-24 h-24 flex items-center justify-center rounded-2xl"/>
+              <img src={getImageUrl(item.img)} alt={item.name} className="text-6xl bg-pookie-white w-24 h-24 flex items-center justify-center rounded-2xl object-cover"/>
               <div className="flex-1">
                 <h3 className="text-xl font-bold text-pookie-black">{item.name}</h3>
                 <p className="text-pookie-pink-dark font-bold">${item.price.toFixed(2)}</p>

@@ -38,6 +38,7 @@ function SubscribedView({ statusLabel, onReset, onUnsubscribe }) {
   );
 }
 
+const STRAPI_URL = "http://localhost:1337";
 const STORAGE_KEY = "pookie_member_email";
 
 export default function Newsletter() {
@@ -76,7 +77,7 @@ export default function Newsletter() {
     setStatus("idle");
     setEmail("");
     setValidationError("");
-    setMessage("Please enter the email you'd like to subscribe with. 💌");
+    setMessage?.("Please enter the email you'd like to subscribe with. 💌");
   }, [setMessage]);
 
   const handleUnsubscribe = useCallback(() => {
@@ -84,7 +85,7 @@ export default function Newsletter() {
     setStatus("idle");
     setEmail("");
     setValidationError("");
-    setMessage("You've been unsubscribed. 👋");
+    setMessage?.("You've been unsubscribed. 👋");
   }, [setMessage]);
 
   const handleSubmit = async (e) => {
@@ -105,11 +106,34 @@ export default function Newsletter() {
     setStatus("loading");
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1500)); // replace with real API call
+      const response = await fetch(`${STRAPI_URL}/api/subscribers`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          data: { email: cleanEmail }
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.error && data.error.message.toLowerCase().includes("unique")) {
+          localStorage.setItem(STORAGE_KEY, cleanEmail);
+          setStatus("already");
+          setEmail(cleanEmail);
+          return;
+        }
+        throw new Error(data.error?.message || "Failed to subscribe");
+      }
+
       localStorage.setItem(STORAGE_KEY, cleanEmail);
       setStatus("success");
       setEmail(cleanEmail);
-    } catch {
+      
+    } catch (error) {
+      console.error("Newsletter error:", error);
       setStatus("idle");
       triggerError("Oops! Something went wrong. Try again? 💔");
     }
@@ -153,6 +177,7 @@ export default function Newsletter() {
             <input
               type="email"
               value={email}
+              autoComplete="email"
               onChange={(e) => setEmail(e.target.value)}
               placeholder="enter your email"
               aria-label="Email address"

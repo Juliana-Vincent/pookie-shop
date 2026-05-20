@@ -18,6 +18,9 @@ export default function LoginForm({ onLogin, onSwitch, showError }) {
       <input
         type="email"
         placeholder="Email Address"
+        name='email'
+        id='email'
+        autoComplete="email"
         value={formData.email}
         onChange={(e) => setFormData({...formData, email: e.target.value})}
         className="auth-input"
@@ -25,6 +28,9 @@ export default function LoginForm({ onLogin, onSwitch, showError }) {
       <input
         type="password"
         placeholder="Password"
+        name='password'
+        id='password'
+        autoComplete="current-password"
         value={formData.password}
         onChange={(e) => setFormData({...formData, password: e.target.value})}
         className="auth-input"

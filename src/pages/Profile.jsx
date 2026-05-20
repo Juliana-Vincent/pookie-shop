@@ -1,40 +1,62 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import { useAuth } from "../context/AuthContext";
 import { useShop } from "../context/ShopContext";
 import { useLoginFlow } from "../hooks/useLoginFlow";
+import { useAllProducts } from '../api/queries';
+import { useCart } from '../context/CartContext';
 
-export default function Profile({}) {
+export default function Profile() {
   const { user } = useAuth();
   const { handleLogout } = useLoginFlow();
-  const { products, favourites, toggleFavourite, addToCart } =
-    useShop();
-
-  if (!user)
-    return <div className="pt-40 text-center">Please log in, sweetie! 🎀</div>;
-
-  const favouriteProducts = (Array.isArray(favourites) ? favourites : [])
-    .map((favId) => products.find((p) => p.id === favId))
-    .filter(Boolean); //boolean filter removes any null/undefined values
-
-  const orders = [
-    {
-      id: "#8821",
-      date: "March 15, 2026",
-      status: "Delivered",
-      total: 47.0,
-      items: "🍓, 🧸",
-    },
-    {
-      id: "#7704",
-      date: "Feb 28, 2026",
-      status: "Processing",
-      total: 30.0,
-      items: "🌈",
-    },
-  ];
+  const { favourites, toggleFavourite } = useShop();
+  const { addToCart } = useCart();
+  const { data: productsData } = useAllProducts();
+  const products = productsData?.data || [];
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState([]);
 
   const [showOrders, setShowOrders] = useState(false);
+
+  const favouriteProducts = (Array.isArray(favourites) ? favourites : []).map((favId) => products?.find((p) => String(p.id) === String(favId))).filter(Boolean);
+
+  useEffect(() => {
+    const fetchOrders = async () => {
+      if (!user) return;
+      
+      try {
+        const token = localStorage.getItem("jwt");
+        const response = await fetch(`http://localhost:1337/api/orders?filters[user][id][$eq]=${user.id}&sort=createdAt:desc`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+
+        console.log("RAW STRAPI ORDERS:", data);
+        
+        const formattedOrders = data.data.map(order => {
+          const itemPreview = order.items?.map(i => i.name).join(", ") || "Pookies";
+          
+          return {
+            id: order.orderNumber || `#${order.documentId.substring(0, 8).toUpperCase()}`,
+            date: new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+            status: order.orderStatus || order.status || "Processing",
+            total: order.total,
+            items: itemPreview
+          };
+        });
+
+        setOrders(formattedOrders);
+      } catch (error) {
+        console.error("Failed to fetch orders:", error);
+      }
+    };
+
+    fetchOrders();
+  }, [user]);
+
+  if (!user) return <div className="pt-40 text-center">Please log in, sweetie! 🎀</div>;
 
   return (
     <div className="min-h-screen bg-pookie-white pt-32 pb-20 px-6">
@@ -119,9 +141,7 @@ export default function Profile({}) {
                       </thead>
                       <tbody className="divide-y divide-gray-50">
                         {orders
-                          .slice(0)
-                          .reverse()
-                          .map((order) => (
+                          .slice(0).map((order) => (
                             <tr
                               key={order.id}
                               className="group hover:bg-pookie-white/50 transition-colors"
@@ -177,7 +197,7 @@ export default function Profile({}) {
               <span className="text-pookie-pink animate-pulse">💗</span>
             </h2>
             {favouriteProducts.length > 0 ? (
-              <div className="grid grid-cols- sm: grid-cols-2 lg:grid-cols-3 xl grid-cols4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {favouriteProducts.map((product) => (
                   <ProductCard
                     key={product.id}
@@ -189,7 +209,7 @@ export default function Profile({}) {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-20 bg-ray-50 rounded-[3rem]">
+              <div className="text-center py-20 bg-gray-50 rounded-[3rem]">
                 <p className="text-gray-400 mb-4">
                   You haven't favourited any pookie yet! Go love one😉!
                 </p>

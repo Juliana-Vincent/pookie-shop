@@ -1,98 +1,86 @@
-import { createContext, useState, useEffect, useContext, useCallback } from 'react';
-import { AuthContext } from './AuthContext';
-import productsData from '../data/products.json';
-import { getUserScopedStored } from '../utils/storage';
+import { createContext, useState, useContext, useEffect } from "react";
+import { useAuth } from "./AuthContext";
+import { useAllProducts } from "../api/queries";
 
 export const ShopContext = createContext(null);
 
-export const ShopProvider = ({ children }) => {
-  const { user } = useContext(AuthContext);
+const STRAPI_URL = "http://localhost:1337"; 
 
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+export const ShopProvider = ({ children }) => {
+  const { user } = useAuth();
+  const { data: productsData } = useAllProducts();
+  const products = productsData?.data || [];
+
+  const [favourites, setFavourites] = useState(() => {
+    const saved = localStorage.getItem("pookieFavs");
+    return saved ? JSON.parse(saved) : [];
+  });
 
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      setError(null);
+    const fetchStrapiFavs = async () => {
+      if (!user) return;
+
       try {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        if (!active) return;
-        if (!productsData?.length) throw new Error('No pookies found! 😿');
-        setProducts(productsData);
-      } catch (err) {
-        if (active) setError(err.message);
-      } finally {
-        if (active) setLoading(false);
+        const token = localStorage.getItem("jwt");
+        const res = await fetch(`${STRAPI_URL}/api/users/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        
+        const userData = await res.json();
+
+        if (userData.favourites) {
+          setFavourites(userData.favourites);
+          localStorage.removeItem("pookieFavs"); 
+        }
+      } catch (error) {
+        console.error("Failed to fetch favourites from Strapi:", error);
       }
     };
-    load();
-    return () => { active = false; };
-  }, []); 
-  const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    if (!message) return;
-    const t = setTimeout(() => setMessage(''), 3000);
-    return () => clearTimeout(t);
-  }, [message]);
+    fetchStrapiFavs();
+  }, [user]); 
 
-  const [favourites, setFavourites] = useState(() => getUserScopedStored('favs', []));
+  const toggleFavourite = async (productId) => {
+    const numericId = Number(productId); 
+    const isFav = favourites.includes(numericId);
+    
+    const updatedFavs = isFav
+      ? favourites.filter((id) => id !== numericId)
+      : [numericId, ...favourites]; 
 
-  useEffect(() => {
-    localStorage.setItem('pookieFavs', JSON.stringify(favourites));
-    if (user?.email) {
-      localStorage.setItem(`favs_${user.email}`, JSON.stringify(favourites));
+    setFavourites(updatedFavs);
+
+    if (user) {
+      try {
+        const token = localStorage.getItem("jwt");
+        await fetch(`${STRAPI_URL}/api/users/${user.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ favourites: updatedFavs }),
+        });
+      } catch (error) {
+        console.error("Failed to save favourite to Strapi:", error);
+      }
+    } else {
+      localStorage.setItem("pookieFavs", JSON.stringify(updatedFavs));
     }
-  }, [user, favourites]); 
+  };
 
-  const mergeFavsOnLogin = useCallback((userFavs) => {
-    setFavourites(prev => {
-    const merged = [...new Set([...prev, ...(Array.isArray(userFavs) ? userFavs : [])])];
-    return merged;
-  });
-  }, []);
-
+  const mergeFavsOnLogin = () => {};
   const resetFavourites = () => setFavourites([]);
 
-  const toggleFavourite = useCallback((productId) => {
-    if (!user) {
-      setMessage('Please log in to favourite your pookies! 🎀');
-      return;
-    }
-
-    setFavourites(prev => {
-      const currentFavs = Array.isArray(prev) ? prev : [];
-      
-      if (currentFavs.includes(productId)) {
-        return currentFavs.filter(id => id !== productId);
-      } else {
-        return [productId, ...currentFavs];
-      }
-    });
-  }, [user]);
-
   return (
-    <ShopContext.Provider value={{
-      products,
-      loading,
-      error,
-      message,
-      setMessage,
-      favourites,
-      toggleFavourite,
-      mergeFavsOnLogin,
-      resetFavourites,
-    }}>
+    <ShopContext.Provider value={{ products, favourites, toggleFavourite, mergeFavsOnLogin, resetFavourites }}>
       {children}
     </ShopContext.Provider>
   );
 };
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useShop = () => {
   const ctx = useContext(ShopContext);
-  if (!ctx) throw new Error('useShop must be used inside <ShopProvider>');
+  if (!ctx) throw new Error("useShop must be used inside <ShopProvider>");
   return ctx;
 };

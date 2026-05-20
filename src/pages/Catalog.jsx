@@ -4,9 +4,13 @@ import ProductCard from "../components/ProductCard"
 import FilterDropdown from '../components/FilterDropdown';
 import { useShop } from '../context/ShopContext';
 import { useCart } from '../context/CartContext';
+import { useAllProducts } from '../api/queries';
 
 export default function Catalog({}) {
-  const { products, loading, favourites, toggleFavourite } = useShop();
+  const { data: productsData, isPending: loading } = useAllProducts();
+  const products = productsData?.data || [];
+
+  const { favourites, toggleFavourite } = useShop();
   const { addToCart } = useCart();
 
   if (loading) return <p>Loading...</p>;
@@ -14,19 +18,19 @@ export default function Catalog({}) {
   const [activeColor, setActiveColor] = useState("All");
   const [sortOrder, setSortOrder] = useState("default");
   const [visibleCount, setVisibleCount] = useState(16);
-  const categories = ["All", ...new Set(products.map(p => p.category))];
+  const categories = ["All", ...new Set(products.map(p => p.category?.name).filter(Boolean))];
   const allTags = products.flatMap(p => p.colorTags || []);
   const uniqueColors = ["All", ...new Set(allTags)];
 
   const filteredProducts = products
-  .filter(p => activeCategory === "All" || p.category === activeCategory)
+  .filter(p => activeCategory === "All" || p.category?.name === activeCategory)
   .filter(p => {
     if (activeColor === "All") return true;
     return p.colorTags?.includes(activeColor);
   })
   .sort((a, b) => {
-    if (sortOrder === "low") return a.price - b.price;
-    if (sortOrder === "high") return b.price - a.price;
+    if (sortOrder === "Low to high") return a.price - b.price;
+    if (sortOrder === "High to low") return b.price - a.price;
     return 0;
   });
 

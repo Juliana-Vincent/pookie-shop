@@ -39,6 +39,9 @@ export default function ForgotForm({ onReset, onSwitch, showError }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <input
           type="email"
+          name='email'
+          id='email'
+          autoComplete="email"
           value={email}
           placeholder="Email Address"
           onChange={(e) => setEmail(e.target.value)}

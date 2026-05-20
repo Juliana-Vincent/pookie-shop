@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
+import { getImageUrl } from '../utils/helpers';
 
 function ProductCard({ product, onAddToCart, toggleFavourite, isFavourite }) {
-  const { id, name, price, color, img } = product;
-  console.log(`rendering: ${product.name}`);
+  const { id, name, price, color, img, slug } = product;
 
   return (
     <div className="relative group">
@@ -16,15 +16,15 @@ function ProductCard({ product, onAddToCart, toggleFavourite, isFavourite }) {
         className='absolute top-6 right-6 z-10 p-2 rounded-full bg-white/80 backdrop-blur-sm shadow-sm hover:scale-110 transition-all'>
         <Heart size={20} className={isFavourite ? 'fill-pookie-pink text-pookie-pink' : 'text-gray-300'} />
       </button>
-      <Link to={`/product/${id}`}>
+      <Link to={`/product/${slug}`}>
         <div className="md:min-w-55 md:max-w-90 bg-white rounded-3xl p-5 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 snap-center border border-pookie-pink/10 group">
           <div 
             style={{ backgroundColor: `${color}55` }}
             className="w-full h-66 rounded-2xl mb-4 flex items-center justify-center text-7xl transition-transform duration-500 group-hover:scale-110 cursor-pointer"
           >
             <img 
-              src={product.img} 
-              alt={product.name} 
+              src={getImageUrl(img)} 
+              alt={name} 
               className="w-full h-full rounded-2xl object-cover" 
             />
           </div>

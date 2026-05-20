@@ -1,11 +1,15 @@
 import { useState } from "react";
 import ProductCard from "../components/ProductCard";
 import { Link } from "react-router-dom";
+import { useAllProducts } from '../api/queries';
 import { useShop } from '../context/ShopContext';
 import { useCart } from '../context/CartContext';
 
 export default function Home({}) {
-  const { products, favourites, toggleFavourite } = useShop();
+  const { data: productsData } = useAllProducts();
+  const products = productsData?.data || [];
+
+  const { favourites, toggleFavourite } = useShop();
   const { addToCart } = useCart();
   const [clicked, setClicked] = useState(false);
   const featuredProducts = products.filter(product => product.isFeatured);
@@ -62,7 +66,6 @@ export default function Home({}) {
           </Link>
         </div>
 
-        {/* carousell */}
         <div className="max-w-7xl mx-auto px-4 py-10">
           <div className="flex gap-6 overflow-x-auto pb-10 scrollbar-hide snap-x scroll-track">
             {featuredProducts.length > 0 ? (

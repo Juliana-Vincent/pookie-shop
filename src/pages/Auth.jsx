@@ -7,22 +7,11 @@ import SignupForm from '../forms/SignupForm';
 import ForgotForm from '../forms/ForgotForm';
 
 export default function Auth() {
-  const { handleLogin } = useLoginFlow();
+  const { handleLogin, handleRegister, authError } = useLoginFlow(); 
   const [view, setView] = useState('login');
   const [validationError, setValidationError] = useState('');
   const [errorShake, setErrorShake] = useState(false);
   const navigate = useNavigate();
-
-
-  const getUsers = () => JSON.parse(localStorage.getItem('pookieUsers') || '[]');
-  const saveUsers = (users) => localStorage.setItem('pookieUsers', JSON.stringify(users));
-
-  const findUser = (email, password = null) => {
-    const allUsers = getUsers();
-    return password !== null
-      ? allUsers.find(u => u.email === email && u.password === password)
-      : allUsers.find(u => u.email === email);
-  };
 
   const showError = (msg) => {
     setValidationError(msg);
@@ -33,17 +22,18 @@ export default function Auth() {
   
   const onLogin = async (rawData) => {
     setValidationError('');
-
     const email = sanitizeInput(rawData.email);
     const password = rawData.password;
 
     if (!validateEmail(email)) return showError("That email isn't right, honey! 💋");
     
-    const user = findUser(email, password);
-    if (!user) return showError("Oops! Wrong email or password, honey! 🫢");
-
-    await handleLogin(user);
-    navigate('/profile');
+    const success = await handleLogin(email, password);
+    
+    if (success) {
+      navigate('/profile');
+    } else {
+      showError("Oops! Wrong email or password, honey! 🫢");
+    }
   };
 
   const onSignup = async (rawData) => {
@@ -56,15 +46,13 @@ export default function Auth() {
     if (!validateEmail(email)) return showError("Check that email, sunshine! ☀️");
     if (!validatePassword(password)) return showError("Password must be 6+ chars! ✨");
 
-    if (findUser(email)) return showError("You're already a member! ☀️");
-
-    const newUser = { name, email, password };
-
-    const allUsers = getUsers();
-    saveUsers([...allUsers, newUser]);
+    const success = await handleRegister(name, email, password);
     
-    await handleLogin(newUser);
-    navigate('/profile');
+    if (success) {
+      navigate('/profile');
+    } else {
+      showError("Registration failed. Email might be in use! ☀️"); 
+    }
   };
 
   const onReset = (email) => {
@@ -75,12 +63,6 @@ export default function Auth() {
       showError("Check that email, sweetie! 🙃");
       return false; 
     }
-
-    if (!findUser(cleanEmail)) {
-      showError("Pookie, you haven't registered yet 🙃");
-      return false;
-    }
-
     return true; 
   };
 
